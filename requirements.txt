@@ -1,0 +1,4 @@
+pymongo
+pandas
+python-dotenv
+croniter
