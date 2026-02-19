@@ -7,7 +7,7 @@ Python script that connects to MongoDB, audits API vendor sync logs, flags probl
 | Flag | Description |
 |------|-------------|
 | **Started but no success** | Vendor has sync logs with status `started` but none with `success` |
-| **No sync within expected interval** | Latest successful sync is older than 2x the vendor's cron schedule |
+| **No sync within expected interval** | Latest successful sync exceeds the vendor's cron schedule interval |
 | **Has failed logs** | Vendor has any sync log with status `fail` |
 
 ## Setup

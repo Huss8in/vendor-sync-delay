@@ -48,7 +48,7 @@ def main():
 
     for vendor in api_vendors:
         vendor_id = vendor["_id"]
-        vendor_name = vendor.get("name", "")
+        vendor_name = vendor.get("name", {}).get("en", "")
         vendor_status = vendor.get("status", "")
         shopping_category = vendor.get("shoppingCategory", "")
         integration = vendor.get("integration", {})
@@ -65,12 +65,16 @@ def main():
         last_log = logs[0] if logs else None
         last_sync_status = last_log.get("status", "") if last_log else ""
         last_sync_start = last_log.get("startTime") if last_log else None
-        last_sync_end = last_log.get("endTime") if last_log else None
 
-        # Calculate duration
+        # For endTime and duration, use the last completed sync (success/fail)
+        last_completed = next((l for l in logs if l.get("status") in ("success", "fail")), None)
+        last_sync_end = last_completed.get("endTime") if last_completed else None
+        completed_start = last_completed.get("startTime") if last_completed else None
+
+        # Calculate duration from last completed sync
         last_sync_duration = None
-        if last_sync_start and last_sync_end:
-            last_sync_duration = str(last_sync_end - last_sync_start)
+        if completed_start and last_sync_end:
+            last_sync_duration = str(last_sync_end - completed_start)
 
         # --- Flagging logic ---
         flags = []
@@ -84,8 +88,7 @@ def main():
         if sync_interval_cron:
             interval_sec = get_expected_interval_seconds(sync_interval_cron)
             if interval_sec:
-                # Allow 2x the interval as grace period
-                threshold_sec = interval_sec * 2
+                threshold_sec = interval_sec
                 success_logs = [l for l in logs if l.get("status") == "success"]
                 if success_logs:
                     latest_success_time = success_logs[0].get("startTime")
@@ -107,7 +110,7 @@ def main():
             "vendorName": vendor_name,
             "vendorStatus": vendor_status,
             "shoppingCategory": shopping_category,
-            "integration": str(integration),
+            "integration": integration.get("system", ""),
             "syncInterval": sync_interval_cron or "",
             "last_sync_status": last_sync_status,
             "last_sync_startTime": last_sync_start,
